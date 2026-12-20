@@ -15,6 +15,13 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/rounds/$(roundId)).data;
     }
 
+    // Sadece "açık hafta"ya tahmin yapılabilir: henüz başlamamış en yakın hafta (sync scripti meta/app.open'a yazar).
+    // O haftanın ilk maçı başlayınca skor ve kırmızı kart / penaltı tahminlerinin hepsi kilitlenir.
+    function isOpenRound(roundId) {
+      return get(/databases/$(database)/documents/meta/app).data.open == roundId
+        && roundData(roundId).start > request.time;
+    }
+
     function validName(name) {
       return name is string && name.size() >= 2 && name.size() <= 24;
     }
@@ -74,7 +81,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'round', 'p', 'rc', 'pen'])
         && request.resource.data.uid == request.auth.uid
         && predictionId == request.resource.data.round + '_' + request.auth.uid
-        && exists(/databases/$(database)/documents/rounds/$(request.resource.data.round))
+        && isOpenRound(request.resource.data.round)
         && request.resource.data.p == {}
         && request.resource.data.rc == []
         && request.resource.data.pen == [];
@@ -84,26 +91,25 @@ service cloud.firestore {
         && (isScoreUpdate() || isPicksUpdate());
 
       // Skor tahmini: her seferinde tek maç değişir, değişen maçın id'si 'last' alanında gelir.
-      // O maç başlamadıysa izin verilir. Tahmini silmek (alanı kaldırmak) da serbest.
+      // Tahmini silmek (alanı kaldırmak) da serbest.
       function isScoreUpdate() {
         let newData = request.resource.data;
         let matchId = newData.last;
-        let matches = roundData(newData.round).m;
         return newData.diff(resource.data).affectedKeys().hasOnly(['p', 'last'])
           && newData.p.diff(resource.data.p).affectedKeys().hasOnly([matchId])
-          && matchId in matches
-          && matches[matchId].t > request.time
+          && isOpenRound(newData.round)
+          && matchId in roundData(newData.round).m
           && (!(matchId in newData.p) || validScore(newData.p[matchId]));
       }
 
-      // Kırmızı kart / penaltı seçimleri: haftanın ilk maçı başlayana kadar değiştirilebilir
+      // Kırmızı kart / penaltı seçimleri
       function isPicksUpdate() {
         let newData = request.resource.data;
-        let round = roundData(newData.round);
+        let matches = roundData(newData.round).m;
         return newData.diff(resource.data).affectedKeys().hasOnly(['rc', 'pen'])
-          && round.start > request.time
-          && validPicks(newData.rc, round.m)
-          && validPicks(newData.pen, round.m);
+          && isOpenRound(newData.round)
+          && validPicks(newData.rc, matches)
+          && validPicks(newData.pen, matches);
       }
     }
   }

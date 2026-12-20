@@ -179,7 +179,9 @@ export default function PredictPage({ meta, uid }: Props) {
   const nextRoundId = meta.rounds[roundIndex + 1];
 
   const now = Date.now();
-  const picksLocked = round ? round.start.toMillis() <= now : true;
+  const roundStarted = round ? round.start.toMillis() <= now : false;
+  // Sadece tahmine açık hafta, o da başlamadıysa düzenlenebilir (asıl kontrol firestore.rules'ta)
+  const editable = round !== null && roundId === meta.open && !roundStarted;
   const redCardPicks = prediction?.rc ?? [];
   const penaltyPicks = prediction?.pen ?? [];
 
@@ -212,14 +214,19 @@ export default function PredictPage({ meta, uid }: Props) {
               🟥 Kırmızı kart hakkı: {redCardPicks.length}/{MAX_PICKS} · 🎯 Penaltı hakkı: {penaltyPicks.length}/{MAX_PICKS}
             </div>
             <div className="muted small">
-              {picksLocked
-                ? 'Kırmızı kart / penaltı seçimleri kilitlendi.'
-                : 'Kırmızı kart / penaltı seçimleri haftanın ilk maçında kilitlenir. Hiç kullanmadığın her tür için +1.'}
+              {editable &&
+                'Tüm tahminler haftanın ilk maçında kilitlenir. Kırmızı kart / penaltı haklarından birini hiç kullanmazsan o tür için +1.'}
+              {!editable && roundStarted && 'Bu hafta başladı, tahminler kilitli.'}
+              {!editable && !roundStarted && 'Bu haftanın tahminleri, önceki hafta başlayınca açılır.'}
             </div>
+            {!editable && meta.open && (
+              <button className="link" onClick={() => setRoundId(meta.open!)}>
+                Tahmine açık hafta: {roundLabel(meta.open)} →
+              </button>
+            )}
           </div>
 
           {sortedMatches.map(([matchId, match]) => {
-            const matchStarted = match.t.toMillis() <= now;
             const draft = drafts[matchId] ?? { home: '', away: '' };
             const savedScore = prediction?.p[matchId];
             const redPicked = redCardPicks.includes(matchId);
@@ -249,7 +256,7 @@ export default function PredictPage({ meta, uid }: Props) {
                     min={0}
                     max={20}
                     value={draft.home}
-                    disabled={matchStarted}
+                    disabled={!editable}
                     onChange={(e) => updateDraft(matchId, 'home', e.target.value)}
                     onBlur={() => saveScore(matchId)}
                     aria-label={`${match.h} gol tahmini`}
@@ -261,7 +268,7 @@ export default function PredictPage({ meta, uid }: Props) {
                     min={0}
                     max={20}
                     value={draft.away}
-                    disabled={matchStarted}
+                    disabled={!editable}
                     onChange={(e) => updateDraft(matchId, 'away', e.target.value)}
                     onBlur={() => saveScore(matchId)}
                     aria-label={`${match.a} gol tahmini`}
@@ -284,14 +291,14 @@ export default function PredictPage({ meta, uid }: Props) {
                 <div className="picks">
                   <button
                     className={redPicked ? 'pick active' : 'pick'}
-                    disabled={picksLocked || (!redPicked && redCardPicks.length >= MAX_PICKS)}
+                    disabled={!editable ||(!redPicked && redCardPicks.length >= MAX_PICKS)}
                     onClick={() => togglePick('rc', matchId)}
                   >
                     🟥 Kırmızı kart
                   </button>
                   <button
                     className={penaltyPicked ? 'pick active' : 'pick'}
-                    disabled={picksLocked || (!penaltyPicked && penaltyPicks.length >= MAX_PICKS)}
+                    disabled={!editable ||(!penaltyPicked && penaltyPicks.length >= MAX_PICKS)}
                     onClick={() => togglePick('pen', matchId)}
                   >
                     🎯 Penaltı

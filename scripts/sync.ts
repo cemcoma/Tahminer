@@ -296,6 +296,24 @@ function findCurrentRoundId(rounds: Map<string, RoundDoc>, sortedRoundIds: strin
   return currentRoundId;
 }
 
+// Tahmine açık hafta: henüz başlamamış, başlangıcı en yakın hafta. Sezon bittiyse null.
+// Böylece bir hafta oynanırken sadece bir sonraki haftaya tahmin yapılabilir, daha ilerisine yapılamaz.
+function findOpenRoundId(rounds: Map<string, RoundDoc>): string | null {
+  const now = Date.now();
+  let openRoundId: string | null = null;
+  let earliestStart = Infinity;
+
+  for (const [roundId, round] of rounds) {
+    const start = round.start.toMillis();
+    if (start > now && start < earliestStart) {
+      earliestStart = start;
+      openRoundId = roundId;
+    }
+  }
+
+  return openRoundId;
+}
+
 async function updateMeta(rounds: Map<string, RoundDoc>) {
   const sortedRoundIds = [...rounds.keys()].sort((x, y) => rounds.get(x)!.n - rounds.get(y)!.n);
 
@@ -309,6 +327,7 @@ async function updateMeta(rounds: Map<string, RoundDoc>) {
   const meta = {
     season: seasonYear,
     current: findCurrentRoundId(rounds, sortedRoundIds),
+    open: findOpenRoundId(rounds),
     rounds: sortedRoundIds,
     board,
   };
@@ -316,7 +335,7 @@ async function updateMeta(rounds: Map<string, RoundDoc>) {
   const existing = await db.doc('meta/app').get();
   if (toComparableJson(existing.data()) !== toComparableJson(meta)) {
     await db.doc('meta/app').set(meta);
-    console.log(`meta/app güncellendi, güncel hafta: ${meta.current}`);
+    console.log(`meta/app güncellendi, güncel hafta: ${meta.current}, tahmine açık hafta: ${meta.open}`);
   }
 }
 

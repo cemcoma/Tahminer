@@ -12,6 +12,7 @@ export type LeaderboardEntry = {
 export type AppMeta = {
   season: number;
   current: string; // güncel hafta id'si, ör. "2026_17"
+  open: string | null; // tahmine açık tek hafta: henüz başlamamış en yakın hafta
   rounds: string[]; // sıralı tüm hafta id'leri
   board: LeaderboardEntry[]; // ilk 100
 };
