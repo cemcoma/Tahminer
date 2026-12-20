@@ -1,0 +1,26 @@
+name: Sync & Score
+
+on:
+  schedule:
+    - cron: '*/30 * * * *' # 30 dakikada bir (GitHub bazen birkaç dakika geciktirir)
+  workflow_dispatch: # Actions sekmesinden elle çalıştırmak için
+
+# Aynı anda iki sync çalışmasın, yoksa puanlar iki kez eklenebilir
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run sync
+        env:
+          BSD_API_KEY: ${{ secrets.BSD_API_KEY }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

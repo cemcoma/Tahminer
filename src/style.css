@@ -1,0 +1,293 @@
+:root {
+  --bg: #f3f5f4;
+  --card: #ffffff;
+  --text: #1b1f1d;
+  --muted: #6b7570;
+  --border: #dde2df;
+  --accent: #c8102e; /* kırmızı */
+  --accent-soft: #fde8eb;
+  --green: #1f7a4d;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+h1, h2, h3 {
+  margin: 16px 0 8px;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+input, select {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 12px;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.link {
+  border: none;
+  background: none;
+  color: var(--accent);
+  padding: 4px;
+}
+
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.center { text-align: center; padding: 32px 16px; }
+.right { text-align: right; }
+.error { color: var(--accent); }
+.info { color: var(--green); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+/* ---------- Genel yerleşim ---------- */
+
+.app {
+  max-width: 560px;
+  margin: 0 auto;
+  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+
+.top-bar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 1;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  padding: 12px 16px;
+}
+
+.content {
+  padding: 0 16px;
+}
+
+.tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  background: #fff;
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.tab-bar button {
+  flex: 1;
+  border: none;
+  border-radius: 0;
+  padding: 14px 4px;
+  color: var(--muted);
+}
+
+.tab-bar button.active {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ---------- Giriş ---------- */
+
+.auth {
+  max-width: 380px;
+  margin: 0 auto;
+  padding: 48px 16px;
+  text-align: center;
+}
+
+.auth form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+  margin-top: 24px;
+}
+
+.auth label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.auth-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- Tahmin ---------- */
+
+.round-nav {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.round-nav select {
+  flex: 1;
+}
+
+.round-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.match-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.match-row {
+  display: grid;
+  grid-template-columns: 1fr 48px auto 48px 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.match-row input {
+  width: 48px;
+  text-align: center;
+  padding: 8px 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.team.home {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.team img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.result {
+  margin-top: 8px;
+  text-align: center;
+}
+
+.picks {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pick {
+  flex: 1;
+  font-size: 13px;
+}
+
+.pick.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ---------- Sıralama & Profil ---------- */
+
+.leaderboard {
+  width: 100%;
+  border-collapse: collapse;
+  padding: 0;
+}
+
+.leaderboard th, .leaderboard td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.leaderboard .right {
+  text-align: right;
+}
+
+.leaderboard tr:last-child td {
+  border-bottom: none;
+}
+
+.leaderboard tr.me {
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-around;
+  text-align: center;
+}
+
+.big {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.inline-form {
+  display: flex;
+  gap: 8px;
+}
+
+.inline-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.logout {
+  width: 100%;
+  margin: 24px 0;
+}

@@ -1,0 +1,110 @@
+rules_version = '2';
+
+// meta/app, rounds/*  -> sadece sync scripti yazar (admin SDK rules'a takılmaz)
+// users/{uid}         -> kullanıcı sadece kendi ismini yazar, total'i script yazar
+// predictions/{id}    -> kullanıcı kendi tahminini yazar, pts'yi script yazar
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function roundData(roundId) {
+      return get(/databases/$(database)/documents/rounds/$(roundId)).data;
+    }
+
+    function validName(name) {
+      return name is string && name.size() >= 2 && name.size() <= 24;
+    }
+
+    function validGoal(n) {
+      return n is int && n >= 0 && n <= 20;
+    }
+
+    function validScore(score) {
+      return score is list && score.size() == 2 && validGoal(score[0]) && validGoal(score[1]);
+    }
+
+    // Kırmızı kart / penaltı listesi: en fazla 3 maç, aynı maç iki kez yok, hepsi o haftanın maçı.
+    // Rules'ta döngü olmadığı için 3 eleman tek tek kontrol ediliyor.
+    function validPicks(picks, matches) {
+      return picks is list
+        && picks.size() <= 3
+        && picks.toSet().size() == picks.size()
+        && (picks.size() < 1 || picks[0] in matches)
+        && (picks.size() < 2 || picks[1] in matches)
+        && (picks.size() < 3 || picks[2] in matches);
+    }
+
+    match /meta/{docId} {
+      allow read: if signedIn();
+    }
+
+    match /rounds/{roundId} {
+      allow read: if signedIn();
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'total'])
+        && validName(request.resource.data.name)
+        && request.resource.data.total == 0;
+
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && validName(request.resource.data.name);
+    }
+
+    match /predictions/{predictionId} {
+      // Doküman yoksa (henüz tahmin yapılmamış) get'e izin ver ki istemci "yok" cevabını alabilsin
+      allow get: if signedIn()
+        && (resource == null || resource.data.uid == request.auth.uid);
+
+      // Profil sayfası: where('uid', '==', benim uid) sorgusu
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
+
+      // İlk yazmadan önce boş doküman oluşturulur
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'round', 'p', 'rc', 'pen'])
+        && request.resource.data.uid == request.auth.uid
+        && predictionId == request.resource.data.round + '_' + request.auth.uid
+        && exists(/databases/$(database)/documents/rounds/$(request.resource.data.round))
+        && request.resource.data.p == {}
+        && request.resource.data.rc == []
+        && request.resource.data.pen == [];
+
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && (isScoreUpdate() || isPicksUpdate());
+
+      // Skor tahmini: her seferinde tek maç değişir, değişen maçın id'si 'last' alanında gelir.
+      // O maç başlamadıysa izin verilir. Tahmini silmek (alanı kaldırmak) da serbest.
+      function isScoreUpdate() {
+        let newData = request.resource.data;
+        let matchId = newData.last;
+        let matches = roundData(newData.round).m;
+        return newData.diff(resource.data).affectedKeys().hasOnly(['p', 'last'])
+          && newData.p.diff(resource.data.p).affectedKeys().hasOnly([matchId])
+          && matchId in matches
+          && matches[matchId].t > request.time
+          && (!(matchId in newData.p) || validScore(newData.p[matchId]));
+      }
+
+      // Kırmızı kart / penaltı seçimleri: haftanın ilk maçı başlayana kadar değiştirilebilir
+      function isPicksUpdate() {
+        let newData = request.resource.data;
+        let round = roundData(newData.round);
+        return newData.diff(resource.data).affectedKeys().hasOnly(['rc', 'pen'])
+          && round.start > request.time
+          && validPicks(newData.rc, round.m)
+          && validPicks(newData.pen, round.m);
+      }
+    }
+  }
+}
