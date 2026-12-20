@@ -5,7 +5,7 @@
 //  3. Başlamış haftaların tahminlerini puanlar, kullanıcıların toplam puanını günceller
 //  4. meta/app dokümanını (hafta listesi, güncel hafta, sıralama) günceller
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { CLOSED_STATUSES, isFinished, roundPoints, type Score } from '../src/scoring.ts';
@@ -40,11 +40,18 @@ type RoundDoc = {
 
 // ---------- Firebase bağlantısı ----------
 
+// GitHub Actions'ta FIREBASE_SERVICE_ACCOUNT secret'ından, lokalde service-account.json dosyasından okunur
 function loadServiceAccount() {
   if (process.env.FIREBASE_SERVICE_ACCOUNT) {
     return JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
   }
-  return JSON.parse(readFileSync('service-account.json', 'utf8'));
+  if (existsSync('service-account.json')) {
+    return JSON.parse(readFileSync('service-account.json', 'utf8'));
+  }
+  throw new Error(
+    'Firebase service account bulunamadı. GitHub Actions\'ta FIREBASE_SERVICE_ACCOUNT repository secret\'ı ' +
+      'eksik/boş, lokalde ise proje kökünde service-account.json yok.',
+  );
 }
 
 initializeApp({ credential: cert(loadServiceAccount()) });
