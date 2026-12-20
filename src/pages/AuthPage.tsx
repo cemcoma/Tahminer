@@ -71,7 +71,7 @@ export default function AuthPage() {
 
   return (
     <div className="auth">
-      <h1>BabaTahmin</h1>
+      <h1>Tahminer</h1>
       <p className="muted">Süper Lig skor tahmin oyunu</p>
 
       <form className="card" onSubmit={handleSubmit}>

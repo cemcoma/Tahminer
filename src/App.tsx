@@ -46,7 +46,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="top-bar">BabaTahmin · Süper Lig</header>
+      <header className="top-bar">Tahminer · Süper Lig</header>
 
       <main className="content">
         {meta === null && <p className="center muted">Henüz maç verisi yok. Sync scripti en az bir kez çalışmalı.</p>}

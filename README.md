@@ -1,4 +1,4 @@
-# BabaTahmin
+# Tahminer
 
 Süper Lig skor tahmin oyunu. Vite + React + TS (GitHub Pages), Firebase Auth + Firestore, GitHub Actions cron ile [BSD (Bzzoiro Sports Data)](https://sports.bzzoiro.com) senkronu ve puanlama.
 
@@ -17,7 +17,7 @@ Süper Lig skor tahmin oyunu. Vite + React + TS (GitHub Pages), Firebase Auth + 
 
 ## Kurulum
 
-1. **BSD key**: sports.bzzoiro.com'dan ücretsiz key al. `.env.example`'ı `.env` olarak kopyala, `BSD_API_KEY`'i doldur (`.env` gitignore'da, commit'lenmez).
+1. **BSD key**: sports.bzzoiro.com'dan ücretsiz key al. `.env.example`'ı `.env` olarak kopyala, `BSD_API_KEY`'i doldur.
 2. **Firebase Console**
    - Authentication > Sign-in method > **Email/Password** aç.
    - Authentication > Settings > Authorized domains'e `KULLANICIADIN.github.io` ekle.
